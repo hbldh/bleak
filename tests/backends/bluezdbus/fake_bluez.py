@@ -12,6 +12,7 @@ if TYPE_CHECKING:
 
 import asyncio
 import contextlib
+import enum
 import tempfile
 from collections.abc import Awaitable
 from pathlib import Path
@@ -81,6 +82,22 @@ class FakeAdapter1(ServiceInterface):
         self._answer("StopDiscovery")
 
 
+class OnConnect(enum.Enum):
+    """How :meth:`FakeDevice1.Connect` behaves, following bluetoothd's
+    src/device.c ``dev_connect``."""
+
+    CONNECT = enum.auto()
+    """"Connected" changes to true, then the reply is sent."""
+
+    IN_PROGRESS = enum.auto()
+    """``org.bluez.Error.InProgress``: another D-Bus client's Connect of the
+    same device is pending (BlueZ >= 5.81)."""
+
+    ALREADY = enum.auto()
+    """``org.bluez.Error.Failed`` "Operation already in progress": the same,
+    before BlueZ 5.81 (``device_connect_le`` returns ``-EALREADY``)."""
+
+
 class FakeDevice1(ServiceInterface):
     """A stand-in for the BlueZ org.bluez.Device1 interface.
 
@@ -95,19 +112,15 @@ class FakeDevice1(ServiceInterface):
     - ``"no-reply"``: the call is not answered. bluetoothd does this when the
       kernel refuses the disconnect, and answers only once the link drops.
 
-    :attr:`on_connect` picks how the Connect method behaves:
-
-    - ``"connect"``: "Connected" changes to true, then the reply is sent.
-    - ``"in-progress"``: ``org.bluez.Error.InProgress``, which bluetoothd
-      returns while another D-Bus client's Connect of the same device is
-      pending (src/device.c, ``dev_connect``).
+    :attr:`on_connect` picks how the Connect method behaves, see
+    :class:`OnConnect`.
     """
 
     def __init__(self) -> None:
         super().__init__(defs.DEVICE_INTERFACE)
         self.connected = True
         self.on_disconnect: Literal["disconnect", "reply", "no-reply"] = "disconnect"
-        self.on_connect: Literal["connect", "in-progress"] = "connect"
+        self.on_connect = OnConnect.CONNECT
         self.calls: list[str] = []
         self._release_held = asyncio.Event()
         self._held: set[asyncio.Task[Any]] = set()
@@ -126,11 +139,15 @@ class FakeDevice1(ServiceInterface):
         self.calls.append("Connect")
 
         match self.on_connect:
-            case "connect":
+            case OnConnect.CONNECT:
                 self.connected = True
                 self.emit_properties_changed({"Connected": True})
-            case "in-progress":
+            case OnConnect.IN_PROGRESS:
                 raise DBusError(defs.BLUEZ_ERROR_IN_PROGRESS, "In Progress")
+            case OnConnect.ALREADY:
+                raise DBusError(
+                    defs.BLUEZ_ERROR_FAILED, "Operation already in progress"
+                )
             case _:
                 assert_never(self.on_connect)
 

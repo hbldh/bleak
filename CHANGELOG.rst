@@ -20,7 +20,7 @@ Changed
 
 Fixed
 -----
-* Fixed ``BleakClient.connect()`` on BlueZ cancelling another process's pending connection to the same device: when BlueZ rejects ``Connect`` with ``org.bluez.Error.InProgress``, Bleak no longer sends ``Disconnect``.
+* Fixed BlueZ ``connect()`` canceling another client's pending connect.
 
 Removed
 -------

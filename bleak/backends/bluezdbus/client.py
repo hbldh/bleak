@@ -200,8 +200,9 @@ class BleakClientBlueZDBus(BaseBleakClient):
                     # was not triggered by a D-Bus callback
                     stack.callback(local_disconnect_monitor_event.set)
 
-                    # False once BlueZ rejects our Connect with InProgress: the
-                    # pending connect request then belongs to another D-Bus client.
+                    # False once BlueZ rejects our Connect because another
+                    # connect is pending: that request belongs to another D-Bus
+                    # client.
                     cancel_pending_connect = True
 
                     async def disconnect_device() -> None:
@@ -298,10 +299,16 @@ class BleakClientBlueZDBus(BaseBleakClient):
                                 # Jump way back to the `while True:`` to retry.
                                 continue
 
-                            if reply.error_name == defs.BLUEZ_ERROR_IN_PROGRESS:
-                                # Another D-Bus client is connecting this device
-                                # and we have no request of our own to cancel:
-                                # Disconnect would cancel theirs.
+                            # Another D-Bus client is connecting this device
+                            # and we have no request of our own to cancel:
+                            # Disconnect would cancel theirs. BlueZ >= 5.81
+                            # replies InProgress; older versions reply Failed
+                            # with strerror(EALREADY).
+                            if reply.error_name == defs.BLUEZ_ERROR_IN_PROGRESS or (
+                                reply.error_name == defs.BLUEZ_ERROR_FAILED
+                                and reply.body
+                                and reply.body[0] == "Operation already in progress"
+                            ):
                                 cancel_pending_connect = False
 
                             if reply.error_name == ErrorType.UNKNOWN_OBJECT.value:
