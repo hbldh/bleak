@@ -22,6 +22,10 @@ Removed
 -------
 * Removed support for Python 3.10.
 
+Fixed
+-----
+* Fixed ``pair()`` raising ``TypeError`` during broadcast receiver cleanup in the python-for-android backend, masking pairing failures and cancellation. Fixes #1531.
+
 `3.1.0`_ (2026-11-07)
 =====================
 
