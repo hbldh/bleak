@@ -191,6 +191,11 @@ you will get a :class:`BleakBluetoothNotAvailableError` instead of crashing with
 in which case you need to check the box to allow Bluetooth for the app that is
 running Python.
 
+If a non-GUI program is started by ``launchd`` or another supervisor rather
+than from a terminal, there is no application for macOS to prompt for, and
+Bluetooth is denied without any entry in the privacy list. See
+:ref:`cb-launchd` for how to run such a process from an application bundle.
+
 
 No devices found when scanning on macOS 12
 ==========================================
