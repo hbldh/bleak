@@ -22,6 +22,10 @@ Removed
 -------
 * Removed support for Python 3.10.
 
+Fixed
+-----
+* Fixed BlueZ backend leaking a D-Bus connection when connecting again after the device disconnected on its own. Fixes #2065.
+
 `3.1.0`_ (2026-11-07)
 =====================
 
