@@ -158,6 +158,9 @@ class BleakClientBlueZDBus(BaseBleakClient):
 
         manager = await get_global_bluez_manager()
 
+        # the bus of a connection the device ended is still open
+        await self._release_bus()
+
         async with asyncio.timeout(timeout):
             while True:
                 async with AsyncExitStack() as stack:
