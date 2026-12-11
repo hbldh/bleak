@@ -16,11 +16,13 @@ Added
 
 Changed
 -------
+* Changed ``mtu_size`` in BlueZ backend to read the "MTU" property (BlueZ >= 5.62). ``_acquire_mtu()`` is deprecated and does nothing.
 * Changed ``BleakBackend`` to be a ``StrEnum``, so ``str()`` and ``format()`` return the plain value, e.g. ``"bluez_dbus"``.
 
 Removed
 -------
 * Removed support for Python 3.10.
+* Removed ``mtu_size.py`` example.
 
 `3.1.0`_ (2026-11-07)
 =====================
