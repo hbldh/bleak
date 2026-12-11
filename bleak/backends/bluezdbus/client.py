@@ -318,6 +318,12 @@ class BleakClientBlueZDBus(BaseBleakClient):
                         dangerous_use_bleak_cache=dangerous_use_bleak_cache
                     )
 
+                    # BlueZ before https://github.com/bluez/bluez/commit/cfd87b4970dc
+                    # does not emit "MTU" when reconnecting to a device whose
+                    # GATT objects it kept, so the cached value is missing or
+                    # from the previous connection.
+                    await manager.refresh_mtu(self._device_path)
+
                     stack.pop_all()
                     return
 

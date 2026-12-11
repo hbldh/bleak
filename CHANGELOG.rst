@@ -24,6 +24,10 @@ Removed
 * Removed support for Python 3.10.
 * Removed ``mtu_size.py`` example.
 
+Fixed
+-----
+* Fixed MTU being missing or stale in BlueZ backend after reconnecting to a device that BlueZ kept.
+
 `3.1.0`_ (2026-11-07)
 =====================
 

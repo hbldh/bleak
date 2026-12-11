@@ -893,6 +893,40 @@ class BlueZManager:
         if not self._device_watchers[device_path]:
             del self._device_watchers[device_path]
 
+    async def refresh_mtu(self, device_path: str) -> None:
+        """
+        Reads the "MTU" property of a connected device's characteristics from
+        BlueZ into the cached properties.
+        """
+        assert self._bus
+
+        char_paths = [
+            char_path
+            for service_path in self._service_map.get(device_path, set())
+            for char_path in self._characteristic_map.get(service_path, set())
+        ]
+        if not char_paths:
+            return
+
+        reply = await self._bus.call(
+            Message(
+                destination=defs.BLUEZ_SERVICE,
+                path=char_paths[0],
+                interface=defs.PROPERTIES_INTERFACE,
+                member="Get",
+                signature="ss",
+                body=[defs.GATT_CHARACTERISTIC_INTERFACE, "MTU"],
+            )
+        )
+        if reply.message_type == MessageType.ERROR:
+            # BlueZ < 5.62 has no "MTU" property
+            return
+
+        for char_path in char_paths:
+            self._properties[char_path][defs.GATT_CHARACTERISTIC_INTERFACE]["MTU"] = (
+                reply.body[0].value
+            )
+
     async def get_services(
         self, device_path: str, use_cached: bool, requested_services: set[str] | None
     ) -> BleakGATTServiceCollection:
