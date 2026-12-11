@@ -26,6 +26,8 @@ if TYPE_CHECKING:
 ADAPTER_PATH = "/org/bluez/hci0"
 DEVICE_ADDRESS = "AA:BB:CC:DD:EE:FF"
 DEVICE_PATH = "/org/bluez/hci0/dev_AA_BB_CC_DD_EE_FF"
+SERVICE_PATH = f"{DEVICE_PATH}/service0001"
+CHARACTERISTIC_PATH = f"{SERVICE_PATH}/char0002"
 
 
 def noop_characteristic_value_changed(char_path: str, value: bytes) -> None:
