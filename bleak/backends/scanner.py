@@ -231,7 +231,7 @@ class BaseBleakScanner(abc.ABC):
         event is received from the OS.
         """
 
-        for callback in self._ad_callbacks.values():
+        for callback in list(self._ad_callbacks.values()):
             callback(device, advertisement_data)
 
     def create_or_update_device(

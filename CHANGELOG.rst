@@ -22,6 +22,10 @@ Removed
 -------
 * Removed support for Python 3.10.
 
+Fixed
+-----
+* Fixed ``RuntimeError: dictionary changed size during iteration`` when a detection callback unregisters itself, or registers another callback, while advertisements are being dispatched.
+
 `3.1.0`_ (2026-11-07)
 =====================
 
