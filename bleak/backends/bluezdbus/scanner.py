@@ -165,7 +165,7 @@ class BleakScannerBlueZDBus(BaseBleakScanner):
             elif k == "RSSI":
                 self._filters[k] = Variant("n", v)
             elif k == "Pathloss":
-                self._filters[k] = Variant("n", v)
+                self._filters[k] = Variant("q", v)
             elif k == "Transport":
                 self._filters[k] = Variant("s", v)
             elif k == "DuplicateData":
