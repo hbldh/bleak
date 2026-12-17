@@ -18,6 +18,10 @@ Changed
 -------
 * Changed ``BleakBackend`` to be a ``StrEnum``, so ``str()`` and ``format()`` return the plain value, e.g. ``"bluez_dbus"``.
 
+Fixed
+-----
+* Fixed BlueZ scanner failing to start when a ``Pathloss`` discovery filter is set.
+
 Removed
 -------
 * Removed support for Python 3.10.

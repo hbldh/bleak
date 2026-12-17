@@ -71,6 +71,11 @@ class FakeAdapter1(ServiceInterface):
     @method()
     def SetDiscoveryFilter(self, filter: DBusDict) -> None:
         self._answer("SetDiscoveryFilter")
+        # BlueZ src/adapter.c: parse_pathloss requires DBUS_TYPE_UINT16.
+        if "Pathloss" in filter and filter["Pathloss"].signature != "q":
+            raise DBusError(
+                "org.bluez.Error.InvalidArguments", "Invalid discovery filter"
+            )
 
     @method()
     def StartDiscovery(self) -> None:
