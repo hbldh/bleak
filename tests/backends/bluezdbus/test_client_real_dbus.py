@@ -238,3 +238,36 @@ async def test_reconnect_after_failed_disconnect(
 
     await client.disconnect()
     await assert_torn_down(client, bus)
+
+
+async def test_reconnect_after_unexpected_disconnect_releases_bus(
+    start_daemon: StartDaemon,
+    global_instances: dict[asyncio.AbstractEventLoop, BlueZManager],
+) -> None:
+    """
+    A disconnection the device starts leaves the bus open (#1921), so
+    connecting again must close it rather than drop it.
+    """
+    daemon = await start_daemon()
+    disconnections: list[BleakClient] = []
+    client, bus = await connect(disconnections.append)
+
+    daemon.device.disconnect()
+    async with asyncio.timeout(10):
+        while not disconnections:
+            await asyncio.sleep(0.01)
+
+    assert bus.connected is True
+
+    # the device comes back, so connect() adopts the link (no Connect call)
+    daemon.device.connected = True
+    daemon.device.emit_properties_changed({"Connected": True})
+    manager = await get_global_bluez_manager()
+    async with asyncio.timeout(10):
+        while not manager.is_connected(DEVICE_PATH):
+            await asyncio.sleep(0.01)
+
+    await client.connect()
+    assert bus.connected is False
+
+    await client.disconnect()
