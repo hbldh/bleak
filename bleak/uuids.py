@@ -1181,6 +1181,9 @@ def uuidstr_to_str(uuid_: str) -> str:
 
     if not s and uuid_.endswith("-0000-1000-8000-00805f9b34fb"):
         s = "Vendor specific"
+    elif len(uuid_) == 36:
+        # not based on the Bluetooth Base UUID, so 16-bit assigned numbers don't apply
+        return "Unknown"
     v = int(uuid_[:8], 16)
     if (v & 0xFFFF0000) == 0x0000:
         s = uuid16_dict.get(v & 0x0000FFFF, s)

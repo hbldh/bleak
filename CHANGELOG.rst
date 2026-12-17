@@ -18,6 +18,10 @@ Changed
 -------
 * Changed ``BleakBackend`` to be a ``StrEnum``, so ``str()`` and ``format()`` return the plain value, e.g. ``"bluez_dbus"``.
 
+Fixed
+-----
+* Fixed ``uuidstr_to_str()`` returning the name of a 16-bit assigned number for 128-bit UUIDs that are not based on the Bluetooth Base UUID.
+
 Removed
 -------
 * Removed support for Python 3.10.
