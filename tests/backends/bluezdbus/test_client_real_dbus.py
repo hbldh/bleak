@@ -25,7 +25,7 @@ from bleak.backends.device import BLEDevice
 from bleak.exc import BleakDBusError
 
 from .conftest import DEVICE_ADDRESS, DEVICE_PATH
-from .fake_bluez import StartDaemon
+from .fake_bluez import OnConnect, StartDaemon
 
 # long enough for the client's own calls, short enough to keep the test fast
 REPLY_TIMEOUT_MS = 500
@@ -238,3 +238,33 @@ async def test_reconnect_after_failed_disconnect(
 
     await client.disconnect()
     await assert_torn_down(client, bus)
+
+
+@pytest.mark.parametrize(
+    ("on_connect", "dbus_error"),
+    [
+        (OnConnect.IN_PROGRESS, "org.bluez.Error.InProgress"),
+        (OnConnect.ALREADY, "org.bluez.Error.Failed"),
+    ],
+)
+async def test_connect_rejected_in_progress_leaves_other_connect_alone(
+    start_daemon: StartDaemon,
+    global_instances: dict[asyncio.AbstractEventLoop, BlueZManager],
+    on_connect: OnConnect,
+    dbus_error: str,
+) -> None:
+    # Another D-Bus client (another process) is connecting the device right now.
+    daemon = await start_daemon()
+    daemon.device.connected = False
+    daemon.device.on_connect = on_connect
+    client = BleakClient(
+        BLEDevice(DEVICE_ADDRESS, None, {"path": DEVICE_PATH, "props": {}})
+    )
+
+    with pytest.raises(BleakDBusError) as raised:
+        await client.connect()
+
+    assert raised.value.dbus_error == dbus_error
+    # Disconnect would cancel the other client's pending connect.
+    assert daemon.device.calls == ["Connect"]
+    assert client.is_connected is False

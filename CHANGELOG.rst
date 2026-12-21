@@ -18,6 +18,10 @@ Changed
 -------
 * Changed ``BleakBackend`` to be a ``StrEnum``, so ``str()`` and ``format()`` return the plain value, e.g. ``"bluez_dbus"``.
 
+Fixed
+-----
+* Fixed BlueZ ``connect()`` canceling another client's pending connect.
+
 Removed
 -------
 * Removed support for Python 3.10.
