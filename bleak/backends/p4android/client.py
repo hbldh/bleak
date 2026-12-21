@@ -210,7 +210,7 @@ class BleakClientP4Android(BaseBleakClient):
                     )
             await bondedFuture
         finally:
-            await receiver.stop()
+            receiver.stop()
 
     @override
     async def unpair(self) -> None:
