@@ -38,6 +38,17 @@ of Bleak, you can set ``bluez={"use_start_notify": True}`` to make it work on
 all versions of Bleak.
 
 
+MTU size
+--------
+
+``mtu_size`` requires BlueZ >= 5.62. The private ``_acquire_mtu()`` is
+deprecated and does nothing. To support older versions of Bleak without the
+warning::
+
+    if hasattr(client._backend, "_mtu_size"):
+        await client._backend._acquire_mtu()
+
+
 Parallel Access
 ---------------
 

@@ -26,13 +26,20 @@ from dbus_fast.annotations import (
     DBusObjectPath,
     DBusSignature,
     DBusStr,
+    DBusUInt16,
 )
 from dbus_fast.constants import BusType, PropertyAccess
 from dbus_fast.service import ServiceInterface, dbus_property, method
 
 from bleak.backends.bluezdbus import defs
 
-from .conftest import ADAPTER_PATH, DEVICE_ADDRESS, DEVICE_PATH
+from .conftest import (
+    ADAPTER_PATH,
+    CHARACTERISTIC_PATH,
+    DEVICE_ADDRESS,
+    DEVICE_PATH,
+    SERVICE_PATH,
+)
 
 DBusStrArray = Annotated[list[str], DBusSignature("as")]
 
@@ -114,6 +121,12 @@ class FakeDevice1(ServiceInterface):
         self.emit_properties_changed({"Connected": False})
 
     @method()
+    def Connect(self) -> None:
+        self.calls.append("Connect")
+        self.connected = True
+        self.emit_properties_changed({"Connected": True})
+
+    @method()
     async def Disconnect(self) -> None:
         self.calls.append("Disconnect")
 
@@ -146,6 +159,50 @@ class FakeDevice1(ServiceInterface):
     @dbus_property(access=PropertyAccess.READ)
     def Address(self) -> DBusStr:
         return DEVICE_ADDRESS
+
+
+class FakeGattService1(ServiceInterface):
+    def __init__(self) -> None:
+        super().__init__(defs.GATT_SERVICE_INTERFACE)
+
+    @dbus_property(access=PropertyAccess.READ)
+    def UUID(self) -> DBusStr:
+        return "0000180f-0000-1000-8000-00805f9b34fb"
+
+    @dbus_property(access=PropertyAccess.READ)
+    def Device(self) -> DBusObjectPath:
+        return DEVICE_PATH
+
+    @dbus_property(access=PropertyAccess.READ)
+    def Primary(self) -> DBusBool:
+        return True
+
+
+class FakeGattCharacteristic1(ServiceInterface):
+    """A stand-in for org.bluez.GattCharacteristic1.
+
+    Changing :attr:`mtu` emits nothing, as BlueZ does not on a reconnect.
+    """
+
+    def __init__(self) -> None:
+        super().__init__(defs.GATT_CHARACTERISTIC_INTERFACE)
+        self.mtu = 517
+
+    @dbus_property(access=PropertyAccess.READ)
+    def UUID(self) -> DBusStr:
+        return "00002a19-0000-1000-8000-00805f9b34fb"
+
+    @dbus_property(access=PropertyAccess.READ)
+    def Service(self) -> DBusObjectPath:
+        return SERVICE_PATH
+
+    @dbus_property(access=PropertyAccess.READ)
+    def Flags(self) -> DBusStrArray:
+        return ["read", "write-without-response"]
+
+    @dbus_property(access=PropertyAccess.READ)
+    def MTU(self) -> DBusUInt16:
+        return self.mtu
 
 
 def bus_config(reply_timeout_ms: int | None) -> str:
@@ -191,6 +248,8 @@ class RealDBusDaemon:
         self.bluez_bus: MessageBus | None = None
         self.adapter = FakeAdapter1()
         self.device = FakeDevice1()
+        self.service = FakeGattService1()
+        self.characteristic = FakeGattCharacteristic1()
 
     async def start(self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
         config_file = tmp_path / "bus.conf"
@@ -217,6 +276,8 @@ class RealDBusDaemon:
             await self.bluez_bus.connect()
             self.bluez_bus.export(ADAPTER_PATH, self.adapter)
             self.bluez_bus.export(DEVICE_PATH, self.device)
+            self.bluez_bus.export(SERVICE_PATH, self.service)
+            self.bluez_bus.export(CHARACTERISTIC_PATH, self.characteristic)
             await self.bluez_bus.request_name(defs.BLUEZ_SERVICE)
         except BaseException:
             await self.stop()

@@ -238,3 +238,22 @@ async def test_reconnect_after_failed_disconnect(
 
     await client.disconnect()
     await assert_torn_down(client, bus)
+
+
+async def test_mtu_size_after_reconnect(
+    start_daemon: StartDaemon,
+    global_instances: dict[asyncio.AbstractEventLoop, BlueZManager],
+) -> None:
+    daemon = await start_daemon()
+    client, _ = await connect(lambda _: None)
+    assert client.mtu_size == 517
+    await client.disconnect()
+
+    daemon.characteristic.mtu = 247
+    await client.connect()
+
+    assert client.mtu_size == 247
+    char = client.services.get_characteristic("00002a19-0000-1000-8000-00805f9b34fb")
+    assert char is not None
+    assert char.max_write_without_response_size == 244
+    await client.disconnect()
