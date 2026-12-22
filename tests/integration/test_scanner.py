@@ -13,7 +13,6 @@ from bleak.assigned_numbers import AdvertisementDataType
 from bleak.backends import BleakBackend, get_default_backend
 from bleak.backends.device import BLEDevice
 from bleak.backends.scanner import AdvertisementData
-from bleak.uuids import normalize_uuid_str
 from tests.integration.conftest import configure_and_power_on_bumble_peripheral
 
 DEFAULT_TIMEOUT = 5.0
@@ -78,7 +77,7 @@ async def test_discover_filter_by_service_uuid(
 
     async with BleakScanner(
         detection_callback,
-        service_uuids=[normalize_uuid_str("180f")],
+        service_uuids=["180f"],
     ):
         found_adv_data = None
         with contextlib.suppress(TimeoutError):

@@ -7,6 +7,7 @@ from typing import Any, NamedTuple
 from bleak.backends import BleakBackend, get_default_backend
 from bleak.backends.device import BLEDevice
 from bleak.exc import BleakError
+from bleak.uuids import normalize_uuid_str
 
 # prevent tasks from being garbage collected
 _background_tasks: set[asyncio.Task[None]] = set()
@@ -107,7 +108,8 @@ class BaseBleakScanner(abc.ABC):
             discovered or advertising data has changed.
         service_uuids:
             Optional list of service UUIDs to filter on. Only advertisements
-            containing this advertising data will be received.
+            containing this advertising data will be received. These can be
+            16-bit, 32-bit or 128-bit UUIDs.
     """
 
     seen_devices: dict[str, tuple[BLEDevice, AdvertisementData]]
@@ -135,7 +137,9 @@ class BaseBleakScanner(abc.ABC):
             self.register_detection_callback(detection_callback)
 
         self._service_uuids: list[str] | None = (
-            [u.lower() for u in service_uuids] if service_uuids is not None else None
+            [normalize_uuid_str(u) for u in service_uuids]
+            if service_uuids is not None
+            else None
         )
 
         self.seen_devices = {}

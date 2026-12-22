@@ -85,7 +85,8 @@ class BleakScanner:
             discovered or advertising data has changed.
         service_uuids:
             Optional list of service UUIDs to filter on. Only advertisements
-            containing this advertising data will be received. Required on
+            containing this advertising data will be received. These can be
+            16-bit, 32-bit or 128-bit UUIDs. Required on
             macOS >= 12.0, < 12.3 (unless you create an app with ``py2app``).
         scanning_mode:
             Set to ``"passive"`` to avoid the ``"active"`` scanning mode.
@@ -235,7 +236,8 @@ class BleakScanner:
         service_uuids: list[str]
         """
         Optional list of service UUIDs to filter on. Only advertisements
-        containing this advertising data will be received. Required on
+        containing this advertising data will be received. These can be
+        16-bit, 32-bit or 128-bit UUIDs. Required on
         macOS >= 12.0, < 12.3 (unless you create an app with ``py2app``).
         """
         scanning_mode: Literal["active", "passive"]
