@@ -22,6 +22,10 @@ Removed
 -------
 * Removed support for Python 3.10.
 
+Fixed
+-----
+* Fixed ``BleakScanner`` finding no devices when ``service_uuids`` contains 16-bit or 32-bit UUIDs. Fixes #2073.
+
 `3.1.0`_ (2026-11-07)
 =====================
 
