@@ -18,6 +18,10 @@ Changed
 -------
 * Changed ``BleakBackend`` to be a ``StrEnum``, so ``str()`` and ``format()`` return the plain value, e.g. ``"bluez_dbus"``.
 
+Fixed
+-----
+* Fixed calling ``start_notify()`` twice on the same characteristic leaking the first callback in WinRT backend. An error is now raised instead. Fixes #1214.
+
 Removed
 -------
 * Removed support for Python 3.10.

@@ -1039,6 +1039,9 @@ class BleakClientWinRT(BaseBleakClient):
             force_indicate (bool): If this is set to True, then Bleak will set up a indication request instead of a
                 notification request, given that the characteristic supports notifications as well as indications.
         """
+        if characteristic.handle in self._notification_callbacks:
+            raise BleakError("Characteristic notifications already started")
+
         winrt_char = cast(GattCharacteristic, characteristic.obj)
 
         # If we want to force indicate even when notify is available, also check if the device

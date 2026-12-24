@@ -5,6 +5,7 @@ import sys
 import threading
 from collections.abc import Callable
 from typing import TYPE_CHECKING, cast
+from unittest.mock import MagicMock
 
 import pytest
 
@@ -17,7 +18,9 @@ if sys.platform != "win32":
 
 from winrt.windows.foundation import AsyncStatus
 
-from bleak.backends.winrt.client import FutureLike
+from bleak.backends.characteristic import BleakGATTCharacteristic
+from bleak.backends.winrt.client import BleakClientWinRT, FutureLike
+from bleak.exc import BleakError
 
 if TYPE_CHECKING:
     from winrt.windows.foundation import IAsyncOperation
@@ -98,3 +101,26 @@ async def test_future_like_result_before_handler_is_invalid_state() -> None:
     future = future_of(op)
     with pytest.raises(asyncio.InvalidStateError):
         future.result()
+
+
+async def test_start_notify_twice_raises() -> None:
+    """
+    A second handler would replace the token of the first one, which could then
+    never be removed.
+    """
+    client = BleakClientWinRT(
+        "00:11:22:33:44:55", disconnected_callback=None, timeout=10, winrt={}
+    )
+    characteristic = MagicMock(spec=BleakGATTCharacteristic)
+    characteristic.handle = 42
+    characteristic.obj = MagicMock()
+    token = MagicMock()
+    client._notification_callbacks[42] = token  # pyright: ignore[reportPrivateUsage]
+
+    with pytest.raises(BleakError, match="already started"):
+        await client.start_notify(characteristic, lambda data: None)
+
+    characteristic.obj.add_value_changed.assert_not_called()
+    assert client._notification_callbacks == {  # pyright: ignore[reportPrivateUsage]
+        42: token
+    }
