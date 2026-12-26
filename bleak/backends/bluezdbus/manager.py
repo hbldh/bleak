@@ -711,7 +711,19 @@ class BlueZManager:
                         try:
                             assert_reply(reply)
                         except BleakDBusError as ex:
-                            if ex.dbus_error != defs.BLUEZ_ERROR_NOT_READY:
+                            # NotReady: adapter powered off. Failed with
+                            # "No discovery started": discovery never became
+                            # active (or already ended), so scanning is
+                            # stopped as requested.
+                            # https://github.com/hbldh/bleak/issues/2011
+                            if ex.dbus_error == defs.BLUEZ_ERROR_NOT_READY:
+                                pass
+                            elif ex.dbus_error == defs.BLUEZ_ERROR_FAILED and any(
+                                "No discovery started" in str(arg)
+                                for arg in ex.args[1:]
+                            ):
+                                pass
+                            else:
                                 raise
                         else:
                             # remove the filters

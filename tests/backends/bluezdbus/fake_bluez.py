@@ -48,7 +48,7 @@ class FakeAdapter1(ServiceInterface):
     def __init__(self) -> None:
         super().__init__(defs.ADAPTER_INTERFACE)
         self.calls: list[str] = []
-        self.errors: dict[str, list[str | None]] = {
+        self.errors: dict[str, list[str | tuple[str, str] | None]] = {
             "SetDiscoveryFilter": [],
             "StartDiscovery": [],
             "StopDiscovery": [],
@@ -58,6 +58,8 @@ class FakeAdapter1(ServiceInterface):
         self.calls.append(member)
         errors = self.errors[member]
         if errors and (error := errors.pop(0)) is not None:
+            if isinstance(error, tuple):
+                raise DBusError(error[0], error[1])
             raise DBusError(error, f"fake {member} error")
 
     @dbus_property(access=PropertyAccess.READ)
